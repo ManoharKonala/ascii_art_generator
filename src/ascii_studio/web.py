@@ -23,6 +23,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from . import config, exporters, media, pipeline, renderers
 from ._ui_fx import UI_FX_CSS, UI_FX_JS
+from ._ui_help import UI_HELP_CSS, UI_HELP_JS
 from ._ui_live import UI_LIVE_CSS, UI_LIVE_JS
 from ._ui_plus import UI_PLUS_CSS, UI_PLUS_JS
 
@@ -1930,12 +1931,13 @@ _INDEX_HTML = """<!DOCTYPE html>
 """
 
 # UI layers, each in its own module and inlined so the page stays one self-contained response:
-# interactive (palette, compare, styles, history), motion (intro, reveal, chips, drop zone) and live
-# (webcam, living ASCII export). Order matters.
+# interactive (palette, compare, styles, history), motion (intro, reveal, chips, drop zone), live
+# (webcam, living ASCII export) and help (tooltips and option hints). Order matters.
 _UI_LAYERS = (
     (UI_PLUS_CSS, UI_PLUS_JS),
     (UI_FX_CSS, UI_FX_JS),
     (UI_LIVE_CSS, UI_LIVE_JS),
+    (UI_HELP_CSS, UI_HELP_JS),
 )
 _INDEX_HTML = _INDEX_HTML.replace(
     "</head>", "  <style>" + "".join(css for css, _ in _UI_LAYERS) + "  </style>\n</head>", 1

@@ -48,6 +48,7 @@ select = ["E", "F", "I", "W"]
 "src/ascii_studio/_ui_plus.py" = ["E501"]
 "src/ascii_studio/_ui_fx.py" = ["E501"]
 "src/ascii_studio/_ui_live.py" = ["E501"]
+"src/ascii_studio/_ui_help.py" = ["E501"]
 
 [tool.pyrefly]
 project-includes = ["art_generator.py", "src/**/*.py", "tests/**/*.py"]
