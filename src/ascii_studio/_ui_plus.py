@@ -469,7 +469,7 @@ UI_PLUS_JS = r"""
 
   // ---------- compare slider ----------
   const compare = (() => {
-    let on = false, pos = 50, srcKey = "", cropUrl = null;
+    let on = false, pos = 50, srcKey = "", cropUrl = null, follow = null;
     function sourceUrl() {
       if (state.uploadedFile) return state.uploadedUrl;
       return "/api/sample/" + encodeURIComponent(state.sampleName);
@@ -493,6 +493,7 @@ UI_PLUS_JS = r"""
     }
     async function refresh() {
       vp.querySelectorAll(".cmp-layer, .cmp-wrap").forEach((n) => n.remove());
+      if (follow) { follow.disconnect(); follow = null; }
       const btn = el("compare-btn");
       if (btn) { btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); }
       if (!on || state.animated || vp.classList.contains("is-live")) return;
@@ -504,11 +505,16 @@ UI_PLUS_JS = r"""
       if (cfg.crop_to_face && Array.isArray(box) && box.length === 4) {
         try { url = await croppedUrl(url, box); } catch (_) { /* fall back to the full frame */ }
       }
-      const rect = { left: pre.offsetLeft + "px", top: pre.offsetTop + "px", width: pre.offsetWidth + "px", height: pre.offsetHeight + "px" };
       const layer = h("div", { class: "cmp-layer", "aria-hidden": "true" }, h("img", { src: url, alt: "" }));
       const wrap = h("div", { class: "cmp-wrap cmp-layer" });
-      Object.assign(layer.style, rect);
-      Object.assign(wrap.style, rect);
+      // keep the overlay on the art when Fit, zoom or a resize changes the art's size
+      const place = () => {
+        const rect = { left: pre.offsetLeft + "px", top: pre.offsetTop + "px", width: pre.offsetWidth + "px", height: pre.offsetHeight + "px" };
+        Object.assign(layer.style, rect);
+        Object.assign(wrap.style, rect);
+      };
+      place();
+      if (window.ResizeObserver) { follow = new ResizeObserver(place); follow.observe(pre); follow.observe(vp); }
       const handle = h("div", { class: "cmp-handle", role: "slider", tabindex: "0", "aria-label": "Compare source and art",
         "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pos)) });
       wrap.append(handle, h("span", { class: "cmp-tag", style: "left:4px" }, "SOURCE"),
