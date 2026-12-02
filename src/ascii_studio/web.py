@@ -1787,7 +1787,7 @@ _INDEX_HTML = """<!DOCTYPE html>
         const art = el("art");
         const txt = art ? art.textContent : "";
         if (!txt) return;
-        const lines = txt.split("\n");
+        const lines = txt.split("\\n");
         const rect = art.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
         const relY = (ev.clientY - rect.top) / rect.height;
