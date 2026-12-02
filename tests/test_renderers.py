@@ -585,3 +585,24 @@ def test_dither_mode_is_one_bit_half_blocks(dither):
     pal = render_image(img, cfg)
     # palette mode paints the "paper" with the palette's darkest stop
     assert pal.bg_rgb is not None and np.all(pal.bg_rgb == np.array([15, 56, 15]))
+
+
+@pytest.mark.parametrize(
+    "mode,glyphs",
+    [
+        ("cross", " ·+×╳"),
+        ("diamond", " ·◇◈◆"),
+        ("lines", " ┊╎│┃▌█"),
+        ("diagonal", " ·/╱◢█"),
+    ],
+)
+def test_ramp_modes_use_their_glyph_ramp_and_grow_with_brightness(mode, glyphs):
+    dark = np.full((80, 80, 3), 10, dtype=np.uint8)
+    bright = np.full((80, 80, 3), 245, dtype=np.uint8)
+    cfg = RenderConfig(render_mode=mode, width=20, clahe_clip_limit=0.0)
+    r_dark, r_bright = render_image(dark, cfg), render_image(bright, cfg)
+    for r in (r_dark, r_bright):
+        assert set("".join(r.lines)) <= set(glyphs)
+    rank = {g: i for i, g in enumerate(glyphs)}
+    mean = lambda r: np.mean([rank[c] for c in "".join(r.lines)])  # noqa: E731
+    assert mean(r_bright) > mean(r_dark)

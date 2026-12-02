@@ -42,6 +42,14 @@ _BOX_GLYPHS = np.array(list("·╵╶└╷│┌├╴┘─┴┐┤┬┼"), 
 # Ordered sparse-to-dense halftone dot ramp.
 _HALFTONE_GLYPHS = np.array([" ", ".", "·", "•", "●"], dtype="<U1")
 
+# Sparse-to-dense glyph ramps for the shape-based modes (size grows with brightness).
+_RAMP_GLYPHS = {
+    "cross": np.array([" ", "·", "+", "×", "╳"], dtype="<U1"),
+    "diamond": np.array([" ", "·", "◇", "◈", "◆"], dtype="<U1"),
+    "lines": np.array([" ", "┊", "╎", "│", "┃", "▌", "█"], dtype="<U1"),
+    "diagonal": np.array([" ", "·", "/", "╱", "◢", "█"], dtype="<U1"),
+}
+
 # (top, bottom) pixel bits -> half-block glyph.
 _HALF_GLYPHS = np.array([" ", "▄", "▀", "█"], dtype="<U1")
 
@@ -448,7 +456,17 @@ def _render_halftone(
             auto_calibrate=config.auto_calibrate_font,
         )
         glyphs = np.array(sorted_custom, dtype="<U1")
+    return _render_ramp(toned_gray, styled_rgb, aspect, config, glyphs)
 
+
+def _render_ramp(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+    glyphs: np.ndarray,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """Pick one glyph per cell from a sparse-to-dense ramp by (dithered) brightness."""
     cell_gray = resize_for_grid(toned_gray, config.width, aspect)
     edge_boost = compute_edge_boost(cell_gray, config.edge_enhancement)
     vals = np.clip(cell_gray.astype(np.float32) / 255.0 + edge_boost, 0.0, 1.0)
@@ -635,6 +653,10 @@ def render_image(source: ImageInput, config: Optional[RenderConfig] = None) -> A
         lines, fg_rgb, bg_rgb = _render_box_edge(toned_gray, styled_rgb, aspect, cfg)
     elif cfg.render_mode == "halftone":
         lines, fg_rgb, bg_rgb = _render_halftone(toned_gray, styled_rgb, aspect, cfg)
+    elif cfg.render_mode in _RAMP_GLYPHS:
+        lines, fg_rgb, bg_rgb = _render_ramp(
+            toned_gray, styled_rgb, aspect, cfg, _RAMP_GLYPHS[cfg.render_mode]
+        )
     elif cfg.render_mode in _COLOR_MODE_RENDERERS:
         lines, fg_rgb, bg_rgb = _COLOR_MODE_RENDERERS[cfg.render_mode](
             toned_gray, styled_rgb, aspect, cfg
