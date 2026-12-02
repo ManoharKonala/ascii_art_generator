@@ -289,16 +289,14 @@ ascii_art_generator/
 │   ├── _ui_pro.py          style library, FX tab, backdrop
 │   ├── cli.py              command line and batch mode
 │   └── gui.py              Tkinter desktop app
-├── benchmarks/             performance suite
-└── tests/                  unit, CLI, GUI, web and end-to-end tests
+└── benchmarks/             performance suite
 ```
 
 <details>
-<summary><b>Develop and test</b></summary>
+<summary><b>Develop</b></summary>
 
 ```bash
 pip install -e ".[dev]"
-pytest
 ruff check .
 python benchmarks/run_benchmarks.py --quick
 ```
