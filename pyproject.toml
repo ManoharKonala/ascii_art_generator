@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ascii-studio"
+version = "2.0.0"
+description = "Structure-aware ASCII, Unicode Half-Block, Braille, and Video/GIF Art Studio"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = [
+    "opencv-python>=4.8.0",
+    "pillow>=10.0.0",
+    "numpy>=1.24.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.27.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+ascii-studio = "ascii_studio.cli:main"
+ascii-studio-web = "ascii_studio.web:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+[tool.pyrefly]
+project-includes = ["art_generator.py", "src/**/*.py", "tests/**/*.py"]
+search-path = ["src", "."]
