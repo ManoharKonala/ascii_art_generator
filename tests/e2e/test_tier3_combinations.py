@@ -88,7 +88,13 @@ def test_t3_02_all_render_modes_x_all_color_modes() -> None:
                 ),
             )
             assert res.width == 24 and res.height >= 1
-            if color_mode == "none":
+            if mode in ("mosaic", "lego", "pixel"):
+                # these modes are drawn with colour: "none" gives grey tiles rather than no colours
+                assert res.fg_rgb is not None and res.bg_rgb is not None
+                assert res.fg_rgb.shape == res.bg_rgb.shape == (res.height, res.width, 3)
+            elif mode == "dither":
+                assert (res.fg_rgb is None) == (color_mode == "none")
+            elif color_mode == "none":
                 assert res.fg_rgb is None and res.bg_rgb is None
             else:
                 assert res.fg_rgb is not None
