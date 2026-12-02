@@ -87,7 +87,16 @@ UI_HELP_JS = r"""
       braille: "Braille dots: 8 tiny dots per character for very fine detail.",
       quadrant: "Quarter blocks: 4 pixels per character, bold and graphic.",
       box_edge: "Box-drawing lines that trace outlines like a blueprint.",
-      halftone: "Printed-dot pattern like newspapers and comics."
+      halftone: "Printed-dot pattern like newspapers and comics.",
+      mosaic: "Every character becomes a coloured square tile, set in darker grout.",
+      lego: "Toy-brick look: flat brick colours with a round stud on each one.",
+      pixel: "Chunky square pixels with a reduced colour count, like a retro game sprite.",
+      dither: "Only two tones, mixed in a dot pattern like old computers. Dithering on gives a smoother pattern.",
+      cross: "Little crosses that grow bigger in bright areas, like cross-stitch.",
+      diamond: "Diamond shapes that grow and fill in as the image gets brighter.",
+      lines: "Vertical strokes that get thicker with brightness, like a barcode or rain.",
+      diagonal: "Slanted hatching strokes, like an engraving.",
+      mixed: "Mixes three looks: line strokes on edges, letters on texture, dots on flat areas."
     },
     "style-select": {
       photorealistic: "No filter: keeps the photo as it is.", sketch: "Pencil-drawing look with strong lines.",
