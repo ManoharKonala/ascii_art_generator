@@ -42,6 +42,11 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# Front-end CSS/JS carried as Python string constants; its line length follows web conventions.
+"src/ascii_studio/_ui_plus.py" = ["E501"]
+
 [tool.pyrefly]
 project-includes = ["art_generator.py", "src/**/*.py", "tests/**/*.py"]
 search-path = ["src", "."]

@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from . import config, exporters, media, pipeline, renderers
+from ._ui_plus import UI_PLUS_CSS, UI_PLUS_JS
 
 _MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 _STATIC_FORMATS: Tuple[str, ...] = ("txt", "ansi", "html", "svg", "png", "jpg", "webp")
@@ -1925,6 +1926,17 @@ _INDEX_HTML = """<!DOCTYPE html>
 </body>
 </html>
 """
+
+# UI layers, each in its own module and inlined so the page stays one self-contained response:
+# interactive (palette, compare, styles, history). Order matters.
+_UI_LAYERS = (
+    (UI_PLUS_CSS, UI_PLUS_JS),
+)
+_INDEX_HTML = _INDEX_HTML.replace(
+    "</head>", "  <style>" + "".join(css for css, _ in _UI_LAYERS) + "  </style>\n</head>", 1
+).replace(
+    "</body>", "".join(f"  <script>{js}  </script>\n" for _, js in _UI_LAYERS) + "</body>", 1
+)
 
 
 def create_app() -> FastAPI:
