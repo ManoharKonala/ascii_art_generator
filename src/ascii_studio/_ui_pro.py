@@ -59,6 +59,7 @@ UI_PRO_CSS = r"""
     .bd-modes button.on { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
     .fx-label { display: grid; gap: 6px; font-size: 12px; margin-top: 10px; }
     .fx-note { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+    .tab-btn .fx-dot[hidden] { display: none; }
     .tab-btn .fx-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: middle; }
 
     /* ---------- style library ---------- */
@@ -491,7 +492,7 @@ UI_PRO_JS = r"""
   group();
 
   if (seg) {
-    const savedBtn = h("button", { type: "button", "aria-pressed": "false", title: "Only your saved styles" }, "★ Saved");
+    const savedBtn = h("button", { type: "button", "aria-pressed": "false", "aria-label": "Saved styles", title: "Only your saved styles" }, "★");
     seg.append(savedBtn);
     seg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
