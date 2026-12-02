@@ -1,340 +1,156 @@
-# 🎨 Ultimate ASCII Art Generator
+# 🎨 ASCII Studio (Ultimate ASCII Art Generator v2.0)
 
-Transform your photos into stunning ASCII art with **professional quality**, **vibrant colors**, and **artistic styles**!
+Structure-aware ASCII, Unicode Half-Block (`▀`), Braille (`⠀`–`⣿`), and Animated GIF / Video-to-ASCII Studio built in Python with vectorized NumPy rendering, font-measured glyph calibration, and three coexisting frontends: a thread-safe **Tkinter Desktop GUI**, a **FastAPI Web UI**, and a **full-parity CLI**.
 
-![Python](https://img.shields.io/badge/python-v3.7+-blue.svg)
+![Python](https://img.shields.io/badge/python-v3.10+-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform](https://img.shields.io/badge/platform-windows%20%7C%20macos%20%7C%20linux-lightgrey.svg)
 
-## ✨ What Makes This Ultimate?
+---
 
-### 🔬 **Professional Image Processing**
-- **Scientific character calibration** with measured visual density
-- **CLAHE enhancement** for dramatic local detail improvement  
-- **Bilateral filtering** for noise reduction while preserving edges
-- **Unsharp masking** for enhanced detail sharpness
-- **S-curve mapping** for photorealistic mid-tone representation
-- **Auto face detection** and intelligent cropping
+## ✨ Key Capabilities
 
-### 🌈 **Vibrant Color Support**
-- **6 stunning color palettes**: Rainbow, Fire, Ocean, Forest, Sunset, Grayscale
-- **Real-time color preview** in GUI
-- **HTML-style color rendering** for beautiful displays
-- **Character-based color mapping** for realistic results
+### 🔬 Structure-Aware Rendering Engine
+- **Font-Measured Auto-Calibration:** Measures actual ink coverage and cell aspect ratio (`width / height`) directly from your monospace font using Pillow instead of relying on hardcoded weights.
+- **7 Rendering Modes:**
+  - `ascii` — Calibrated density mapping with CLAHE, bilateral denoising, unsharp masking, S-curve tone mapping, and optional Canny edge boost.
+  - `directional` — Sobel gradient orientation detection that replaces strong edges with directional line glyphs (`|`, `-`, `/`, `\`).
+  - `half_block` — Uses `▀` with independent foreground + background colors for **2× vertical resolution** (or `{ ' ', '▀', '▄', '█' }` in monochrome).
+  - `braille` — Packs a 2×4 subpixel grid into Unicode Braille (`U+2800`–`U+28FF`) for **8× spatial resolution**.
+  - `quadrant` — 2×2 Unicode quadrant block rendering with optimal foreground/background partitioning.
+  - `box_edge` — Structure-aware 4-neighbor connected box-drawing and diagonal schematic rendering.
+  - `halftone` — Ordered Bayer / dithered geometric dot screen rendering.
+- **Floyd–Steinberg Error-Diffusion Dithering:** Smooths gradients on compact block/symbol character sets without harsh contour banding.
+- **EXIF Auto-Orientation & Stabilized Face Cropping:** Automatically fixes rotated phone photos (`exif_transpose`) and locks face crop coordinates across animated GIF/video frames.
 
-### 🎭 **Artistic Styles**
-- **Photorealistic** - Maximum quality with all professional techniques
-- **Sketch** - Pencil drawing effect with enhanced edges
-- **Painting** - Oil painting effect with smooth blending
-- **Comic** - High contrast comic book style
-- **Vintage** - Sepia tone old photograph effect
-- **Cyberpunk** - Neon glow futuristic aesthetic
-- **Minimalist** - Clean, simplified aesthetic
-- **Abstract** - Artistic distortion effects
+### 🌈 Color Science & Artistic Styles
+- **4 Color Modes:** `none` (monochrome), `true_color` (original photo RGB), `palette` (smooth linear-interpolated or stepped gradients), and `palette_density`.
+- **7 Color Palettes:** `grayscale`, `rainbow`, `fire`, `ocean`, `forest`, `sunset`, `neon`.
+- **13 Artistic Styles:** `photorealistic`, `sketch`, `painting`, `comic`, `vintage` (true RGB sepia), `cyberpunk`, `minimalist`, `abstract`, `woodcut`, `synthwave`, `watercolor`, `noir`, `thermal`.
+- **Tone & Theme Controls:** `invert` (for light backgrounds/printing), `brightness`, `contrast`, `gamma`, and `aspect-ratio` override.
 
-### 🎯 **Multiple Character Sets**
-- **Professional** (71 chars) - Maximum quality for portraits
-- **Artistic Blocks** (11 chars) - Modern clean aesthetics
-- **Fine Blocks** (16 chars) - Maximum detail resolution
-- **Shaded Blocks** (4 chars) - Minimalist gradient style
-- **Mixed Symbols** (14 chars) - Creative texture effects
+### 🎬 Animated GIF & Video Support
+- Decode animated `.gif` files (with proper RGBA frame compositing and per-frame timing) and videos (`.mp4`, `.avi`, `.mov`, `.mkv`, `.webm`).
+- **Flicker-free Terminal Playback** (`--play`) with ANSI 24-bit TrueColor.
+- Export animations to **Animated GIF**, **MP4/AVI Video**, or a **Self-Contained Animated HTML5 Player** (with Play/Pause and speed controls).
+
+### 📤 Consistent Canonical Exporters
+Every renderer produces a canonical `ASCIIRenderResult` grid so the GUI preview and all exports match cleanly:
+- **Plain Text** (`.txt`)
+- **ANSI 24-Bit TrueColor** (`.ans`, run-length optimized)
+- **Standalone HTML5** (`.html`, run-merged `<span>` tags + Copy button)
+- **Scalable Vector Graphics** (`.svg`, crisp at any zoom)
+- **Raster Image** (`.png`, `.jpg`, `.webp` using calibrated glyph bounding boxes and full fg/bg color)
+
+---
 
 ## 🚀 Quick Start
 
 ### Installation
 ```bash
-# Install dependencies
-pip install opencv-python pillow numpy
+git clone https://github.com/yourusername/ascii_art_generator.git
+cd ascii_art_generator
+pip install -r requirements.txt
 
-# Download the script
-wget https://raw.githubusercontent.com/yourusername/ascii-art-generator/main/ascii_art_ultimate.py
-
-# Run the GUI
-python ascii_art_ultimate.py
+# Optional: install as editable package with `ascii-studio` CLI command + dev tools
+pip install -e ".[dev]"
 ```
 
-### First Use
-1. **Launch the application**: `python ascii_art_ultimate.py`
-2. **Select an image**: Click "Select Image" and choose your photo
-3. **Enable colors**: Check "Enable Color ASCII" ✅
-4. **Choose a palette**: Select "rainbow" for vibrant colors
-5. **Watch the magic**: See your photo transform in real-time!
-
-## 🎨 Color Palettes Showcase
-
-### 🌈 **Rainbow**
-Perfect for vibrant, eye-catching results
-```
-Red → Orange → Yellow → Green → Blue → Indigo → Violet
-```
-
-### 🔥 **Fire** 
-Hot colors for dramatic effect
-```
-White → Bright Yellow → Orange → Red → Dark Red
-```
-
-### 🌊 **Ocean**
-Cool blues for serene, water-themed images
-```
-White → Light Blue → Sky Blue → Deep Blue → Navy → Black
-```
-
-### 🌲 **Forest**
-Nature greens for landscapes and outdoor scenes
-```
-White → Light Green → Green → Forest Green → Dark Green → Black
-```
-
-### 🌅 **Sunset**
-Warm tones for romantic, golden hour effects
-```
-White → Peach → Orange → Purple → Black
-```
-
-### ⚫ **Grayscale**
-Classic black and white for timeless elegance
-```
-White → Light Gray → Gray → Dark Gray → Black
-```
-
-## 🎭 Artistic Styles Gallery
-
-### **Photorealistic** 📸
-- Uses all professional image processing techniques
-- Perfect for portraits and detailed images
-- Maximum facial feature recognition
-
-### **Sketch** ✏️
-- Pencil drawing effect with enhanced edges
-- Great for artistic portraits
-- Emphasizes contours and details
-
-### **Painting** 🖼️
-- Oil painting effect with smooth blending
-- Beautiful for landscapes and artistic shots
-- Soft, flowing appearance
-
-### **Comic** 💥
-- High contrast comic book style
-- Bold, graphic novel aesthetic
-- Perfect for fun, pop-art effects
-
-### **Vintage** 📷
-- Sepia tone old photograph effect
-- Classic, nostalgic appearance
-- Great for historical or retro themes
-
-### **Cyberpunk** 🤖
-- Neon glow futuristic aesthetic
-- Sci-fi, high-tech appearance
-- Perfect for modern, edgy looks
-
-## 🎯 Perfect Settings Guide
-
-### **For Professional Portraits**
-```
-Character Set: professional
-Artistic Style: photorealistic  
-Color Palette: grayscale
-Width: 120-150 characters
-CLAHE Enhancement: 3.0
-Edge Enhancement: 0.15
-S-Curve: ✅ Enabled
-Auto-Crop Face: ✅ Enabled
-```
-**Result**: Maximum quality, recognizable faces with sharp details
-
-### **For Vibrant Art**
-```
-Character Set: artistic_blocks
-Artistic Style: painting
-Color Palette: rainbow
-Width: 100-120 characters  
-CLAHE Enhancement: 3.5
-Edge Enhancement: 0.2
-S-Curve: ✅ Enabled
-```
-**Result**: Colorful, artistic masterpiece perfect for social media
-
-### **For Vintage Photos**
-```
-Character Set: fine_blocks
-Artistic Style: vintage
-Color Palette: sunset
-Width: 140-160 characters
-CLAHE Enhancement: 2.5
-Edge Enhancement: 0.1
-S-Curve: ✅ Enabled
-```
-**Result**: Classic, nostalgic appearance with warm tones
-
-### **For Creative/Fun Images**
-```
-Character Set: mixed_symbols
-Artistic Style: comic
-Color Palette: fire
-Width: 80-100 characters
-CLAHE Enhancement: 4.0
-Edge Enhancement: 0.3
-S-Curve: ❌ Disabled
-```
-**Result**: Bold, graphic style perfect for memes and creative projects
-
-## 💻 Usage Examples
-
-### GUI Mode (Recommended)
+### Launch the Studio GUI (Tkinter)
 ```bash
-python ascii_art_ultimate.py
+python art_generator.py
+# or explicitly:
+python art_generator.py --gui
 ```
-- **Intuitive interface** with real-time preview
-- **All features accessible** through easy controls
-- **Color status indicator** shows current palette
-- **Export options** for multiple formats
+- **Debounced, thread-safe live preview** with background cancellation.
+- **Side-by-side source preview** (with detected face-crop bounding box).
+- **One-click presets**, **custom charset input**, **preview zoom**, **copy to clipboard**, and **JSON preset save/load**.
 
-### CLI Mode (Advanced)
+### Launch the Web UI (FastAPI + Browser Studio)
 ```bash
-# Professional portrait
-python ascii_art_ultimate.py --cli -i portrait.jpg -o output.txt --charset professional --width 150
+# Via the root launcher:
+python art_generator.py --web
 
-# Colorful artistic image
-python ascii_art_ultimate.py --cli -i photo.jpg -o colored.txt --charset artistic_blocks --color --palette rainbow --style painting
-
-# Vintage style
-python ascii_art_ultimate.py --cli -i old_photo.jpg -o vintage.txt --charset fine_blocks --style vintage --palette sunset --width 140
-
-# Cyberpunk effect
-python ascii_art_ultimate.py --cli -i cityscape.jpg -o cyber.txt --charset mixed_symbols --style cyberpunk --palette neon --color
+# Via the installed console scripts or module:
+ascii-studio-web
+ascii-studio --web --host 127.0.0.1 --port 8000 --no-browser
+python -m ascii_studio.web --host 0.0.0.0 --port 8080
 ```
-
-## 🎛️ Advanced Controls
-
-### **Professional Settings**
-- **CLAHE Enhancement** (1.0-8.0): Local contrast improvement
-- **Edge Enhancement** (0.0-0.5): Facial feature sharpness
-- **S-Curve Enhancement**: Photorealistic mid-tone mapping
-- **Auto-Crop to Face**: Intelligent face detection and cropping
-
-### **Creative Controls**
-- **Width**: 60-250 characters (100-160 recommended)
-- **Character Set**: 6 different sets for various aesthetics
-- **Artistic Style**: 8 styles from photorealistic to abstract
-- **Color Palette**: 6 palettes with real-time preview
-
-## 📤 Export Options
-
-### **Text Formats**
-- **Plain Text** (.txt) - Standard ASCII art
-- **Colored Text** - With color information for terminals
-
-### **Image Formats**
-- **PNG/JPEG** - Rendered with monospace font
-- **Colored Images** - Full color ASCII art as images
-
-### **Web Formats**
-- **HTML** - Web-ready with CSS styling
-- **Colored HTML** - With inline color styles
-
-## 🔧 Technical Details
-
-### **Image Processing Pipeline**
-1. **Load & Prepare** - Image loading and format conversion
-2. **Face Detection** - Optional intelligent cropping
-3. **Artistic Style** - Apply selected artistic transformation
-4. **Grayscale Conversion** - Perceptual weights (ITU-R BT.709)
-5. **CLAHE Enhancement** - Local contrast improvement
-6. **Bilateral Filtering** - Noise reduction + edge preservation
-7. **Unsharp Masking** - Detail sharpening
-8. **Aspect Correction** - Character dimension adjustment (0.55 ratio)
-9. **Edge Detection** - Canny edge map creation
-10. **Color Mapping** - Generate color palette mapping
-11. **Character Mapping** - Advanced density-based selection
-12. **Color Application** - Apply colors to final output
-
-### **System Requirements**
-- **Python**: 3.7 or higher
-- **RAM**: 4GB minimum, 8GB recommended
-- **Storage**: 100MB for dependencies
-- **Display**: Any resolution (GUI scales automatically)
-
-### **Dependencies**
-```
-opencv-python>=4.8.0    # Image processing
-pillow>=10.0.0          # Image handling
-numpy>=1.24.0           # Numerical operations
-tkinter                 # GUI (usually included with Python)
-```
-
-## 🎨 Tips for Best Results
-
-### **Image Selection**
-- ✅ **High contrast images** work best
-- ✅ **Clear facial features** for portraits
-- ✅ **Good lighting** improves detail
-- ✅ **Simple backgrounds** reduce noise
-- ❌ Avoid very dark or very bright images
-- ❌ Avoid overly complex backgrounds
-
-### **Parameter Tuning**
-- **Start with defaults** and adjust gradually
-- **Higher width** = more detail but larger output
-- **CLAHE 3.0-4.0** works best for most images
-- **Edge enhancement 0.15-0.25** for portraits
-- **Enable S-curve** for photorealistic results
-
-### **Color Usage**
-- **Rainbow palette** for vibrant, fun images
-- **Grayscale** for professional, classic look
-- **Fire/Sunset** for warm, cozy feeling
-- **Ocean/Forest** for cool, natural themes
-
-## 🐛 Troubleshooting
-
-### **Common Issues**
-
-**Colors not showing?**
-- ✅ Make sure "Enable Color ASCII" is checked
-- ✅ Try different color palettes
-- ✅ Check that you have a recent Python version
-
-**Image too dark/light?**
-- ✅ Adjust CLAHE Enhancement (try 2.0-5.0)
-- ✅ Try different artistic styles
-- ✅ Use edge enhancement for more definition
-
-**Output too large/small?**
-- ✅ Adjust width parameter (60-250 range)
-- ✅ Consider your display/export requirements
-- ✅ Smaller width = faster processing
-
-**Face not detected?**
-- ✅ Try disabling "Auto-Crop to Face"
-- ✅ Ensure face is clearly visible in image
-- ✅ Try different angles or lighting
-
-## 🤝 Contributing
-
-Found a bug or have a feature request? Contributions are welcome!
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Built with scientific image processing techniques
-- Uses ITU-R BT.709 standard for perceptual accuracy
-- Implements CLAHE, bilateral filtering, and unsharp masking
-- Inspired by traditional ASCII art but enhanced with modern algorithms
+- **Self-contained browser SPA (`GET /`)**: zero external CDN dependencies, drag-and-drop upload for images/GIFs/videos, built-in sample previews, dynamic preset/mode/style/palette controls, live debounced rendering, light/dark theme sync, source preview with face-crop overlay, animation player, JSON config save/load, and one-click exports.
+- **REST API Endpoints**:
+  - `GET /api/health` — service health check
+  - `GET /api/metadata` — live render modes, styles, color modes, palettes, charsets, presets, samples, and defaults
+  - `GET /api/sample/{name}` — PNG preview of built-in synthetic sample images
+  - `POST /api/render` — render uploaded image/GIF/video or built-in sample to ASCII text + HTML fragment (+ animation frames)
+  - `POST /api/export` — download static (`txt`, `ansi`, `html`, `svg`, `png`, `jpg`, `webp`) or animated (`gif`, `html-anim`, `mp4`, `avi`) exports
 
 ---
 
-**Transform your photos into stunning ASCII masterpieces with professional quality, vibrant colors, and artistic flair!** 🎨✨
+## 💻 CLI Usage Examples
 
-*Made with ❤️ for artists, developers, and ASCII art enthusiasts*
+Run via `python art_generator.py --cli ...` (or `ascii-studio ...` if installed with `pip install -e .`):
+
+```bash
+# List curated presets
+python art_generator.py --list-presets
+
+# Sharp directional portrait
+python art_generator.py --cli -i portrait.jpg -o portrait.txt --preset portrait --width 140
+
+# True-color half-block terminal render auto-fitted to terminal width
+python art_generator.py --cli -i photo.jpg --mode half_block --color --fit-terminal
+
+# High-resolution dithered Braille exported as scalable SVG
+python art_generator.py --cli -i landscape.jpg -o landscape.svg --mode braille --dither --color
+
+# Cyberpunk neon standalone HTML
+python art_generator.py --cli -i city.jpg -o city.html --preset cyberpunk_neon
+
+# Light-theme / printable inverted sketch
+python art_generator.py --cli -i photo.jpg -o sketch.png --preset light_print
+
+# Animated GIF / MP4 video -> play in terminal & export animated GIF + HTML player
+python art_generator.py --cli -i clip.mp4 --mode half_block --color --fps 12 --max-frames 90 --play -o ascii_clip.gif
+python art_generator.py --cli -i anim.gif --mode ascii --color --palette neon -o anim_player.html
+
+# Batch convert an entire folder to PNGs
+python art_generator.py --cli --batch -i ./photos -o ./ascii_out --format png --preset terminal_halfblock
+```
+
+---
+
+## 🏗️ Project Architecture
+
+```text
+ascii_art_generator/
+├── art_generator.py            # Backwards-compatible GUI/CLI entry point & facade
+├── pyproject.toml              # Package metadata, scripts, pytest & ruff config
+├── requirements.txt
+├── LICENSE                     # MIT License
+├── src/ascii_studio/
+│   ├── config.py               # RenderConfig, PRESETS, palettes, ASCIIRenderResult
+│   ├── calibration.py          # Pillow glyph ink measurement & 256-entry LUT builder
+│   ├── pipeline.py             # EXIF, BT.709 luminance, styles, CLAHE, Sobel, dithering
+│   ├── renderers.py            # Vectorized ascii, directional, half_block, braille, quadrant, box_edge, halftone engines
+│   ├── exporters.py            # TXT, ANSI 24-bit, run-merged HTML, SVG, PNG/JPEG/WEBP
+│   ├── media.py                # GIF/video decoding, terminal playback, GIF/MP4/HTML export
+│   ├── cli.py                  # Full-parity & batch CLI (+ --web routing)
+│   ├── gui.py                  # Debounced, thread-safe Tkinter Studio UI
+│   └── web.py                  # FastAPI REST API + self-contained Web Studio SPA
+├── benchmarks/                 # Reproducible performance benchmark suite
+└── tests/                      # Unit, GUI, CLI, Web UI, and E2E tests (pytest)
+```
+
+---
+
+## 🧪 Development & Testing
+
+```bash
+pytest -v
+ruff check src tests benchmarks art_generator.py
+python benchmarks/run_benchmarks.py --quick
+```
+
+## 📄 License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE).
