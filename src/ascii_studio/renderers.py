@@ -486,6 +486,92 @@ def _render_halftone(
     return lines, fg_rgb, None
 
 
+def _cell_colors(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+    vertical_multiplier: int = 1,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Per-cell RGB for colour-intrinsic modes; 'none' falls back to grey tones, never white."""
+    lum = resize_for_grid(
+        toned_gray, config.width, aspect, vertical_multiplier=vertical_multiplier
+    )
+    if config.color_mode == "true_color":
+        src = resize_for_grid(
+            styled_rgb, config.width, aspect, vertical_multiplier=vertical_multiplier
+        )
+        return _apply_luminance_transfer(src, lum), lum
+    if config.color_mode in ("palette", "palette_density"):
+        return map_palette_colors(lum, config.color_palette, smooth=config.smooth_palette), lum
+    return np.repeat(lum[:, :, None], 3, axis=2), lum
+
+
+def _posterize(rgb: np.ndarray, levels: int) -> np.ndarray:
+    step = 255.0 / max(1, levels - 1)
+    return np.clip(np.rint(rgb.astype(np.float32) / step) * step, 0, 255).astype(np.uint8)
+
+
+def _render_mosaic(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """Every cell is a square tile in the cell colour, set in darker grout of the same hue."""
+    rgb, _ = _cell_colors(toned_gray, styled_rgb, aspect, config)
+    if config.dither:
+        rgb = _posterize(rgb, 6)
+    grout = (rgb.astype(np.float32) * 0.3).astype(np.uint8)
+    grid_h, grid_w = rgb.shape[:2]
+    row = "■" * grid_w
+    return tuple(row for _ in range(grid_h)), rgb, grout
+
+
+def _render_lego(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """Posterised brick colours as the cell background, with a lighter raised stud on top."""
+    rgb, _ = _cell_colors(toned_gray, styled_rgb, aspect, config)
+    brick = _posterize(rgb, 5)
+    stud = np.clip(brick.astype(np.float32) * 0.78 + 255.0 * 0.22, 0, 255).astype(np.uint8)
+    grid_h, grid_w = brick.shape[:2]
+    row = "●" * grid_w
+    return tuple(row for _ in range(grid_h)), stud, brick
+
+
+def _render_pixel(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """Square pixels (two per cell via the upper half block) in a posterised colour space."""
+    hi_rgb, _ = _cell_colors(toned_gray, styled_rgb, aspect, config, vertical_multiplier=2)
+    hi = hi_rgb.astype(np.float32)
+    if config.dither:
+        h, w = hi.shape[:2]
+        bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
+        tile = (bayer[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4] / 16.0 - 0.47) * 48.0
+        hi = hi + tile[:, :, None]
+    hi_rgb = _posterize(np.clip(hi, 0, 255), 5)
+    fg_rgb = hi_rgb[0::2, :, :].copy()
+    bg_rgb = hi_rgb[1::2, :, :].copy()
+    grid_h, grid_w = fg_rgb.shape[:2]
+    row = "▀" * grid_w
+    return tuple(row for _ in range(grid_h)), fg_rgb, bg_rgb
+
+
+
+_COLOR_MODE_RENDERERS = {
+    "mosaic": _render_mosaic,
+    "lego": _render_lego,
+    "pixel": _render_pixel,
+}
+
 def render_image(source: ImageInput, config: Optional[RenderConfig] = None) -> ASCIIRenderResult:
     """Render an image path, PIL Image, or RGB numpy array into an `ASCIIRenderResult`."""
     cfg = config or RenderConfig()
@@ -511,6 +597,10 @@ def render_image(source: ImageInput, config: Optional[RenderConfig] = None) -> A
         lines, fg_rgb, bg_rgb = _render_box_edge(toned_gray, styled_rgb, aspect, cfg)
     elif cfg.render_mode == "halftone":
         lines, fg_rgb, bg_rgb = _render_halftone(toned_gray, styled_rgb, aspect, cfg)
+    elif cfg.render_mode in _COLOR_MODE_RENDERERS:
+        lines, fg_rgb, bg_rgb = _COLOR_MODE_RENDERERS[cfg.render_mode](
+            toned_gray, styled_rgb, aspect, cfg
+        )
     else:
         raise ValueError(f"Unsupported render_mode: {cfg.render_mode}")
 

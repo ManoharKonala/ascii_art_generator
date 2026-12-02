@@ -520,7 +520,11 @@ def test_render_modes_x_color_modes_matrix(mode, color_mode):
     assert res.height > 0
     assert all(len(line) == 32 for line in res.lines)
 
-    if color_mode == "none":
+    if mode in ("mosaic", "lego", "pixel"):
+        # colour is the whole point of these modes: "none" renders grey tiles, not blank ones
+        assert res.fg_rgb is not None and res.bg_rgb is not None
+        assert res.fg_rgb.shape == res.bg_rgb.shape == (res.height, 32, 3)
+    elif color_mode == "none":
         assert res.fg_rgb is None
         assert res.bg_rgb is None
     else:
@@ -544,3 +548,23 @@ def test_all_presets_render_across_sample_images():
             assert res.width == 36
             assert res.height > 0
             assert all(len(line) == 36 for line in res.lines)
+
+
+@pytest.mark.parametrize("mode", ["mosaic", "lego", "pixel"])
+@pytest.mark.parametrize("color_mode", ["none", "true_color", "palette"])
+def test_colour_intrinsic_modes_always_emit_cell_colours(mode, color_mode):
+    img = make_sample_image("portrait_demo", width=160, height=120)
+    r = render_image(img, RenderConfig(render_mode=mode, width=40, color_mode=color_mode))
+    assert r.width == 40 and r.height > 0
+    assert r.fg_rgb is not None and r.bg_rgb is not None
+    assert r.fg_rgb.shape == r.bg_rgb.shape == (r.height, r.width, 3)
+    # "none" falls back to grey tones rather than a wall of identical white tiles
+    assert len(np.unique(r.fg_rgb.reshape(-1, 3), axis=0)) > 2
+
+
+def test_lego_and_pixel_posterise_colours():
+    img = make_sample_image("portrait_demo", width=160, height=120)
+    for mode in ("lego", "pixel"):
+        r = render_image(img, RenderConfig(render_mode=mode, width=50, color_mode="true_color"))
+        levels = np.unique(r.bg_rgb)
+        assert len(levels) <= 5, mode
