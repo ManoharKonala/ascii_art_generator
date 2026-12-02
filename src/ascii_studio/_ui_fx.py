@@ -163,7 +163,7 @@ UI_FX_JS = r"""
   });
 
   // ---------- intro splash with a live ASCII field ----------
-  const words = ["ASCII", "Braille", "Halftone", "Half-blocks", "Woodcut", "Neon", "Box lines"];
+  const words = ["ASCII", "LEGO bricks", "Pixel art", "Braille", "Mosaic", "Halftone", "1-bit dither", "Cross-stitch", "Neon"];
   const word = h("span", { class: "word" }, words[0]);
   const go = h("button", { type: "button", class: "go" }, "Open the studio", h("kbd", {}, "Enter"));
   const intro = h("div", { class: "intro", role: "dialog", "aria-modal": "true", "aria-label": "Welcome to ASCII Studio" },
