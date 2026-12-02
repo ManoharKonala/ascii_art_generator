@@ -524,6 +524,10 @@ def test_render_modes_x_color_modes_matrix(mode, color_mode):
         # colour is the whole point of these modes: "none" renders grey tiles, not blank ones
         assert res.fg_rgb is not None and res.bg_rgb is not None
         assert res.fg_rgb.shape == res.bg_rgb.shape == (res.height, 32, 3)
+    elif mode == "dither":
+        has_paper = color_mode in ("palette", "palette_density")
+        assert (res.fg_rgb is None) == (color_mode == "none")
+        assert (res.bg_rgb is not None) == has_paper
     elif color_mode == "none":
         assert res.fg_rgb is None
         assert res.bg_rgb is None
@@ -568,3 +572,16 @@ def test_lego_and_pixel_posterise_colours():
         r = render_image(img, RenderConfig(render_mode=mode, width=50, color_mode="true_color"))
         levels = np.unique(r.bg_rgb)
         assert len(levels) <= 5, mode
+
+
+@pytest.mark.parametrize("dither", [False, True])
+def test_dither_mode_is_one_bit_half_blocks(dither):
+    img = make_sample_image("portrait_demo", width=160, height=120)
+    r = render_image(img, RenderConfig(render_mode="dither", width=48, dither=dither))
+    assert set("".join(r.lines)) <= set(" ▄▀█")
+    cfg = RenderConfig(
+        render_mode="dither", width=48, color_mode="palette", color_palette="gameboy"
+    )
+    pal = render_image(img, cfg)
+    # palette mode paints the "paper" with the palette's darkest stop
+    assert pal.bg_rgb is not None and np.all(pal.bg_rgb == np.array([15, 56, 15]))

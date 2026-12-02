@@ -42,6 +42,9 @@ _BOX_GLYPHS = np.array(list("·╵╶└╷│┌├╴┘─┴┐┤┬┼"), 
 # Ordered sparse-to-dense halftone dot ramp.
 _HALFTONE_GLYPHS = np.array([" ", ".", "·", "•", "●"], dtype="<U1")
 
+# (top, bottom) pixel bits -> half-block glyph.
+_HALF_GLYPHS = np.array([" ", "▄", "▀", "█"], dtype="<U1")
+
 
 def _apply_luminance_transfer(rgb: np.ndarray, target_lum: np.ndarray) -> np.ndarray:
     """Adjust `rgb` to match `target_lum` [0..255] while preserving hue and avoiding clipping."""
@@ -565,11 +568,46 @@ def _render_pixel(
     return tuple(row for _ in range(grid_h)), fg_rgb, bg_rgb
 
 
+def _render_dither(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """1-bit dither at double vertical resolution: Bayer by default, Floyd-Steinberg with dither."""
+    hi = resize_for_grid(toned_gray, config.width, aspect, vertical_multiplier=2)
+    vals = hi.astype(np.float32) / 255.0
+    quant = floyd_steinberg_dither(vals, 2) if config.dither else ordered_bayer_dither(vals, 2)
+    bits = (quant >= 0.5).astype(np.int32)
+    top = bits[0::2, :]
+    bot = bits[1::2, :]
+    char_array = _HALF_GLYPHS[top * 2 + bot]
+    lines = tuple("".join(row) for row in char_array.tolist())
+    grid_h, grid_w = char_array.shape
+
+    if config.color_mode == "none":
+        return lines, None, None
+    cell_lum = resize_for_grid(toned_gray, config.width, aspect)[:grid_h, :grid_w]
+    if config.color_mode == "true_color":
+        cell_rgb = resize_for_grid(styled_rgb, config.width, aspect)[:grid_h, :grid_w]
+        peak = np.maximum(cell_rgb.max(axis=2, keepdims=True).astype(np.float32), 1.0)
+        bright = cell_rgb.astype(np.float32) * (235.0 / peak)
+        fg_rgb = np.clip(bright * 0.8 + 255.0 * 0.2, 0, 255).astype(np.uint8)
+        return lines, fg_rgb, None
+    ink = np.clip(cell_lum.astype(np.float32) * 0.45 + 140.0, 0, 255).astype(np.uint8)
+    fg_rgb = map_palette_colors(ink, config.color_palette, smooth=config.smooth_palette)
+    paper = map_palette_colors(
+        np.zeros((grid_h, grid_w), dtype=np.uint8), config.color_palette, smooth=False
+    )
+    return lines, fg_rgb, paper
+
+
 
 _COLOR_MODE_RENDERERS = {
     "mosaic": _render_mosaic,
     "lego": _render_lego,
     "pixel": _render_pixel,
+    "dither": _render_dither,
 }
 
 def render_image(source: ImageInput, config: Optional[RenderConfig] = None) -> ASCIIRenderResult:
