@@ -1,4 +1,5 @@
-"""Vectorized ASCII, directional, half-block, Braille, quadrant, box-edge & halftone renderers."""
+"""Vectorized ASCII, directional, half-block, Braille, quadrant, box-edge, halftone,
+mosaic, brick, pixel, 1-bit dither, glyph-ramp and mixed renderers."""
 
 from __future__ import annotations
 
@@ -620,12 +621,36 @@ def _render_dither(
     return lines, fg_rgb, paper
 
 
+def _render_mixed(
+    toned_gray: np.ndarray,
+    styled_rgb: np.ndarray,
+    aspect: float,
+    config: RenderConfig,
+) -> Tuple[Tuple[str, ...], Optional[np.ndarray], Optional[np.ndarray]]:
+    """Blend glyph pools per cell: strokes on edges, the character ramp on texture,
+    halftone dots on flat areas."""
+    lines, fg_rgb, _ = _render_char_grid(toned_gray, styled_rgb, aspect, config, directional=True)
+    chars = np.array([list(line) for line in lines], dtype="<U1")
+    cell_gray = resize_for_grid(toned_gray, config.width, aspect).astype(np.float32)
+    cell_gray = cell_gray[: chars.shape[0], : chars.shape[1]]
+    mean = cv2.blur(cell_gray, (3, 3))
+    sq = cv2.blur(cell_gray * cell_gray, (3, 3))
+    std = np.sqrt(np.maximum(sq - mean * mean, 0.0))
+    is_stroke = np.isin(chars, ["|", "/", "-", "\\"])
+    flat = (std < 9.0) & ~is_stroke
+    n = len(_HALFTONE_GLYPHS)
+    dot_idx = np.clip(np.rint(cell_gray / 255.0 * (n - 1)).astype(np.int32), 0, n - 1)
+    chars = np.where(flat, _HALFTONE_GLYPHS[dot_idx], chars)
+    return tuple("".join(row) for row in chars.tolist()), fg_rgb, None
+
+
 
 _COLOR_MODE_RENDERERS = {
     "mosaic": _render_mosaic,
     "lego": _render_lego,
     "pixel": _render_pixel,
     "dither": _render_dither,
+    "mixed": _render_mixed,
 }
 
 def render_image(source: ImageInput, config: Optional[RenderConfig] = None) -> ASCIIRenderResult:

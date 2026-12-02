@@ -86,6 +86,7 @@ RENDER_MODES: Tuple[str, ...] = (
     "diamond",
     "lines",
     "diagonal",
+    "mixed",
 )
 COLOR_MODES: Tuple[str, ...] = ("none", "true_color", "palette", "palette_density")
 

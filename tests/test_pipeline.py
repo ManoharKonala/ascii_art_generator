@@ -188,7 +188,7 @@ def test_make_sample_image_deterministic_and_exported():
 
 
 def test_m2_config_registries_and_new_presets():
-    assert len(RENDER_MODES) == 15
+    assert len(RENDER_MODES) == 16
     for mode in ("quadrant", "box_edge", "halftone"):
         assert mode in RENDER_MODES
 

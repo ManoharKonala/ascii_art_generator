@@ -606,3 +606,12 @@ def test_ramp_modes_use_their_glyph_ramp_and_grow_with_brightness(mode, glyphs):
     rank = {g: i for i, g in enumerate(glyphs)}
     mean = lambda r: np.mean([rank[c] for c in "".join(r.lines)])  # noqa: E731
     assert mean(r_bright) > mean(r_dark)
+
+
+def test_mixed_mode_blends_dots_and_characters():
+    img = make_sample_image("portrait_demo", width=200, height=150)
+    r = render_image(img, RenderConfig(render_mode="mixed", width=80))
+    chars = set("".join(r.lines))
+    assert chars & set("·•●")  # flat areas become dots
+    assert chars - set(" .·•●")  # textured areas keep the character ramp
+    assert all(len(line) == r.width for line in r.lines)
