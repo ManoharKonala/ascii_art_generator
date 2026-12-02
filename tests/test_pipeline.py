@@ -197,7 +197,7 @@ def test_m2_config_registries_and_new_presets():
         assert style in ARTISTIC_STYLES
 
     assert CHARACTER_SETS["halftone_dots"] == "●•·. "
-    assert len(PRESETS) == 20
+    assert len(PRESETS) == 31
     for preset_name in (
         "quadrant_hd",
         "blueprint_box",
