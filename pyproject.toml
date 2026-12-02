@@ -20,9 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.0",
     "ruff>=0.4",
-    "httpx>=0.27.0",
 ]
 
 [project.scripts]
@@ -31,10 +29,6 @@ ascii-studio-web = "ascii_studio.web:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.pytest.ini_options]
-pythonpath = ["src"]
-testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
@@ -52,5 +46,5 @@ select = ["E", "F", "I", "W"]
 "src/ascii_studio/_ui_pro.py" = ["E501"]
 
 [tool.pyrefly]
-project-includes = ["art_generator.py", "src/**/*.py", "tests/**/*.py"]
+project-includes = ["art_generator.py", "src/**/*.py", "benchmarks/**/*.py"]
 search-path = ["src", "."]
