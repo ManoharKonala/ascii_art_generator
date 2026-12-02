@@ -1,4 +1,5 @@
-"""Pro layer for the web studio: post effects and an image backdrop behind the art.
+"""Pro layer for the web studio: categorised style library with favourites, post effects,
+and an image backdrop behind the art.
 
 Post effects run in the browser on top of the rendered art (CSS on screen, canvas for exports),
 so changing them never triggers a server render. ``window.asciiStudioFX`` exposes the same
@@ -60,6 +61,20 @@ UI_PRO_CSS = r"""
     .fx-note { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 8px; }
     .tab-btn .fx-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 5px; vertical-align: middle; }
 
+    /* ---------- style library ---------- */
+    .deck-group { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; margin: 10px 2px 0;
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .deck-group:first-child { margin-top: 0; }
+    .deck-group span { letter-spacing: 0; text-transform: none; }
+    .deck-group[hidden] { display: none; }
+    .deck-card { position: relative; }
+    .deck-star { position: absolute; right: 6px; top: 6px; z-index: 2; width: 22px; height: 22px; display: grid; place-items: center;
+      border-radius: 50%; font-size: 12px; line-height: 1; color: #fff; background: rgba(0, 0, 0, 0.55); opacity: 0; transition: opacity 0.12s; }
+    .deck-card:hover .deck-star, .deck-card:focus-visible .deck-star, .deck-star.on { opacity: 1; }
+    .deck-star.on { color: var(--accent); }
+    .deck-tag { display: inline-block; margin-left: 2px; }
+    /* 16 modes no longer fit in one row: fade the edge so it reads as scrollable */
+    .chips { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 40px; }
 """
 
 UI_PRO_JS = r"""
@@ -392,6 +407,116 @@ UI_PRO_JS = r"""
   const prevRender = window.performRender;
   window.performRender = async function () { const r = await prevRender(); refreshArt(); return r; };
   el("mode-select").addEventListener("change", refreshArt);
+
+  // =====================================================================
+  // Style library: categories, tags, favourites
+  // =====================================================================
+  const MODE_NAMES = { ascii: "Characters", directional: "Edge strokes", half_block: "Half blocks", braille: "Braille", quadrant: "Quadrants",
+    box_edge: "Box lines", halftone: "Halftone", mosaic: "Mosaic", lego: "Bricks", pixel: "Pixel art", dither: "1-bit dither",
+    cross: "Cross", diamond: "Diamond", lines: "Lines", diagonal: "Diagonal", mixed: "Mixed glyphs" };
+  const CATS = [
+    ["ASCII & text", ["ascii", "directional", "mixed"]],
+    ["Pixel & blocks", ["half_block", "quadrant", "pixel", "mosaic", "lego"]],
+    ["Print & dither", ["halftone", "dither", "braille"]],
+    ["Geometric", ["cross", "diamond", "lines", "diagonal", "box_edge"]]
+  ];
+  const catOf = (mode) => (CATS.find(([, m]) => m.includes(mode)) || ["More"])[0];
+  let favs = new Set(store.get("favs", []));
+  let savedOnly = false;
+  const grid = document.querySelector("#styles-panel .deck");
+  const seg = document.querySelector("#styles-panel .seg");
+  if (!grid) return;
+
+  function tagFor(p) {
+    const colour = !p.color_mode || p.color_mode === "none" ? "Mono"
+      : p.color_mode === "true_color" ? "Colour"
+      : (p.color_palette || "palette").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return (MODE_NAMES[p.render_mode] || p.render_mode) + " · " + colour;
+  }
+  function toggleFav(name, star) {
+    favs.has(name) ? favs.delete(name) : favs.add(name);
+    store.set("favs", [...favs]);
+    star.classList.toggle("on", favs.has(name));
+    star.textContent = favs.has(name) ? "★" : "☆";
+    say(favs.has(name) ? "Saved " + name.replace(/_/g, " ") : "Removed from saved");
+    if (savedOnly) applySaved();
+  }
+  function decorate(card) {
+    const name = card.dataset.preset;
+    const p = state.meta && state.meta.presets[name];
+    if (!p || card.dataset.cat) return;
+    card.dataset.cat = catOf(p.render_mode);
+    const meta = card.querySelector(".deck-meta");
+    if (meta) meta.textContent = tagFor(p);
+    const thumb = card.querySelector(".deck-thumb");
+    if (thumb && EXT_GLYPH_MODES.has(p.render_mode)) thumb.dataset.glyphs = "ext";
+    const star = h("span", { class: "deck-star" + (favs.has(name) ? " on" : ""), "aria-hidden": "true", title: "Save style (S)" }, favs.has(name) ? "★" : "☆");
+    star.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); toggleFav(name, star); });
+    card.addEventListener("keydown", (e) => { if ((e.key === "s" || e.key === "S") && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); toggleFav(name, star); } });
+    card.title = "Apply " + name.replace(/_/g, " ") + " (S to save)";
+    card.append(star);
+  }
+  let obs = null;
+  function group() {
+    const cards = [...grid.querySelectorAll(".deck-card")];
+    if (!cards.length) return;
+    cards.forEach(decorate);
+    grid.querySelectorAll(".deck-group").forEach((g) => g.remove());
+    const order = CATS.map(([c]) => c).concat(["More"]);
+    order.forEach((cat) => {
+      const mine = cards.filter((c) => c.dataset.cat === cat);
+      if (!mine.length) return;
+      grid.append(h("div", { class: "deck-group", "data-cat": cat, role: "presentation" }, cat, h("span", {}, String(mine.length))));
+      mine.forEach((c) => grid.append(c));
+    });
+    if (obs) obs.takeRecords();
+    updateGroups();
+  }
+  function updateGroups() {
+    grid.querySelectorAll(".deck-group").forEach((g) => {
+      const vis = [...grid.querySelectorAll('.deck-card[data-cat="' + g.dataset.cat + '"]')].filter((c) => !c.hidden).length;
+      g.hidden = vis === 0;
+      g.querySelector("span").textContent = String(vis);
+    });
+  }
+  function applySaved() {
+    if (savedOnly) grid.querySelectorAll(".deck-card").forEach((c) => { if (!favs.has(c.dataset.preset)) c.hidden = true; });
+    updateGroups();
+    if (savedOnly && !favs.size) say("No saved styles yet: hover a style and click the star", "warn");
+  }
+  obs = new MutationObserver((recs) => {
+    if (recs.some((r) => [...r.addedNodes].some((n) => n.classList && n.classList.contains("deck-card")))) group();
+  });
+  obs.observe(grid, { childList: true });
+  group();
+
+  if (seg) {
+    const savedBtn = h("button", { type: "button", "aria-pressed": "false", title: "Only your saved styles" }, "★ Saved");
+    seg.append(savedBtn);
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b === savedBtn) return;
+      savedOnly = false;
+      savedBtn.classList.remove("on");
+      savedBtn.setAttribute("aria-pressed", "false");
+      setTimeout(updateGroups, 0);
+    });
+    savedBtn.addEventListener("click", () => {
+      const all = seg.querySelector("button");
+      if (all && all !== savedBtn) all.click();
+      savedOnly = true;
+      seg.querySelectorAll("button").forEach((b) => { const on = b === savedBtn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+      applySaved();
+    });
+  }
+  const searchBox = document.querySelector("#styles-panel .style-search");
+  if (searchBox) searchBox.addEventListener("input", () => setTimeout(() => applySaved(), 0));
+
+  // mode chips: let a normal mouse wheel scroll the row sideways now that there are 16 modes
+  const chips = document.querySelector(".chips");
+  if (chips) chips.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && chips.scrollWidth > chips.clientWidth) { chips.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
 
   applyCss();
   refreshArt();
