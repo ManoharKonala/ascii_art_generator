@@ -171,11 +171,11 @@ UI_FX_JS = r"""
     h("div", { class: "intro-copy" },
       h("div", { class: "intro-kicker" }, h("b", {}, "✦ "), "ASCII STUDIO / STRUCTURE-AWARE TEXT ART"),
       h("h1", {}, "Turn images and video", h("br"), "into ", h("span", { class: "brace" }, "{"), word, h("span", { class: "caret" }), h("span", { class: "brace" }, "}")),
-      h("p", {}, "Font-calibrated rendering in seven modes, thirteen styles and live colour, with before/after compare and exports to TXT, ANSI, HTML, SVG, PNG, GIF and MP4. Runs locally; nothing leaves your machine."),
+      h("p", {}, "Sixteen render modes, from Braille and halftone to LEGO bricks and 1-bit dither, with live effects, before/after compare and exports to TXT, ANSI, HTML, SVG, PNG, GIF and MP4. Runs locally; nothing leaves your machine."),
       h("div", { class: "intro-cta" }, go,
         h("button", { type: "button", class: "ghost", onclick: () => { close(); setTimeout(() => el("file-input").click(), 50); } }, "Upload an image"))),
     h("div", { class: "intro-stats" },
-      h("div", {}, h("b", {}, "7"), "render modes"), h("div", {}, h("b", {}, "13"), "artistic styles"),
+      h("div", {}, h("b", {}, "16"), "render modes"), h("div", {}, h("b", {}, "31"), "one-click styles"),
       h("div", {}, h("b", {}, "11"), "export formats"), h("div", {}, h("b", {}, "0"), "uploads to the cloud")));
   const canvas = intro.querySelector("canvas");
   let alive = true;
