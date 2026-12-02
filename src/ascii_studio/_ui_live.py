@@ -147,22 +147,22 @@ UI_LIVE_JS = r"""
     if (!pre) return null;
     const rows = [[]];
     const base = getComputedStyle(pre).color;
-    const walk = (node, color) => {
+    const walk = (node, color, bg) => {
       for (const n of node.childNodes) {
         if (n.nodeType === 3) {
           for (const c of n.nodeValue) {
             if (c === "\n") rows.push([]);
-            else rows[rows.length - 1].push({ c, color });
+            else rows[rows.length - 1].push({ c, color, bg });
           }
         } else if (n.nodeType === 1) {
-          walk(n, n.style.color || color, n.style.backgroundColor);
+          walk(n, n.style.color || color, n.style.backgroundColor || bg);
         }
       }
     };
-    walk(pre, base);
+    walk(pre, base, "");
     while (rows.length && rows[rows.length - 1].length === 0) rows.pop();
     const bgStyle = getComputedStyle(vp).backgroundColor;
-    return { rows, cols: Math.max(...rows.map((r) => r.length)), bg: bgStyle && bgStyle !== "rgba(0, 0, 0, 0)" ? bgStyle : "#000" };
+    return { rows, font: getComputedStyle(pre).fontFamily, cols: Math.max(...rows.map((r) => r.length)), bg: bgStyle && bgStyle !== "rgba(0, 0, 0, 0)" ? bgStyle : "#000" };
   }
 
   const FX = {
@@ -181,7 +181,17 @@ UI_LIVE_JS = r"""
     ctx.fillRect(0, 0, W, H);
     ctx.font = cell.font;
     ctx.textBaseline = "top";
+    const FXL = window.asciiStudioFX;
+    if (FXL) FXL.drawBackdrop(ctx, W, H, cell);
     const nR = rows.length;
+    for (let y = 0; y < nR; y++) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x++) {
+        if (!row[x].bg) continue;
+        ctx.fillStyle = row[x].bg;
+        ctx.fillRect(x * cell.w, y * cell.h, cell.w + 0.5, cell.h + 0.5);
+      }
+    }
     for (let y = 0; y < nR; y++) {
       const row = rows[y];
       let shift = 0;
@@ -226,6 +236,28 @@ UI_LIVE_JS = r"""
       ctx.fillStyle = "rgba(0,0,0,0.18)";
       for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
     }
+    if (FXL) FXL.post(ctx, W, H, frameNo, cell);
+  }
+
+  // Still PNG of the current art with post effects and backdrop applied (large, for crisp output).
+  async function snapshot() {
+    if (window.asciiStudioFX) await window.asciiStudioFX.ready();
+    const grid = readGrid();
+    if (!grid) throw new Error("nothing rendered");
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const fs = Math.max(10, Math.round(Math.min(28, 2400 / grid.cols)));
+    const font = fs + "px " + grid.font;
+    ctx.font = font;
+    const cell = { w: Math.ceil(ctx.measureText("M").width), h: Math.ceil(fs * 1.05), font };
+    canvas.width = grid.cols * cell.w;
+    canvas.height = grid.rows.length * cell.h;
+    drawFrame(ctx, grid, cell, "none", 1, 0);
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const url = URL.createObjectURL(blob);
+    const a = h("a", { href: url, download: "ascii_art_fx.png" });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
   const living = (() => {
@@ -260,7 +292,7 @@ UI_LIVE_JS = r"""
       const scale = parseInt(size.value, 10);
       const fs = Math.max(6, Math.round(Math.min(14, 1100 / grid.cols) * scale));
       const probe = canvas.getContext("2d");
-      const font = fs + "px Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace";
+      const font = fs + "px " + grid.font;
       probe.font = font;
       cell = { w: Math.ceil(probe.measureText("M").width), h: Math.ceil(fs * 1.05), font };
       canvas.width = grid.cols * cell.w;
@@ -285,6 +317,7 @@ UI_LIVE_JS = r"""
     size.addEventListener("change", restart);
 
     async function record() {
+      if (window.asciiStudioFX) await window.asciiStudioFX.ready();
       if (recording || !setup()) return;
       if (typeof MediaRecorder === "undefined" || !canvas.captureStream) { say("Video recording is not supported in this browser", "err"); return; }
       const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
@@ -336,8 +369,9 @@ UI_LIVE_JS = r"""
         restart();
       }
     }
-    function open() {
+    async function open() {
       if (!vp.querySelector("pre")) { say("Render something first", "warn"); return; }
+      if (window.asciiStudioFX) await window.asciiStudioFX.ready();
       if (state.animated) { say("Living ASCII works on still images; animated sources already export as GIF/MP4", "warn"); return; }
       sync();
       scrim.classList.add("open");
@@ -366,6 +400,6 @@ UI_LIVE_JS = r"""
     else if (e.key === "l" || e.key === "L") living.open();
   });
   window.addEventListener("beforeunload", () => { if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop()); });
-  window.asciiStudioLive = { camToggle, openLiving: () => living.open() };
+  window.asciiStudioLive = { camToggle, openLiving: () => living.open(), snapshot };
 })();
 """
