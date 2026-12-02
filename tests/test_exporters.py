@@ -364,3 +364,11 @@ def test_new_presets_export_html_svg_and_pil():
         assert pil_img.width > 50 and pil_img.height > 30
 
 
+
+def test_render_to_pil_falls_back_per_glyph_when_font_lacks_shapes():
+    # Consolas has no outline for these shapes; the exporter borrows one from another font
+    diamond = ASCIIRenderResult(lines=("◆◢▖◆",), mode="diamond")
+    missing = ASCIIRenderResult(lines=("" * 4,), mode="diamond")
+    a = np.asarray(render_to_pil_image(diamond, font_size=16, font_path="consola.ttf"))
+    b = np.asarray(render_to_pil_image(missing, font_size=16, font_path="consola.ttf"))
+    assert not np.array_equal(a, b)  # real shapes, not four missing-glyph boxes

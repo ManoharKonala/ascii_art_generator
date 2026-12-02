@@ -9,7 +9,7 @@ from typing import Dict, List, Optional, Tuple, Union
 from xml.sax.saxutils import escape as xml_escape
 
 import numpy as np
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from .calibration import measure_font_metrics, resolve_monospace_font
 from .config import ASCIIRenderResult
@@ -295,6 +295,56 @@ def export_svg(
     return _write_text_if_requested(svg, output_path)
 
 
+# Fonts tried, per glyph, when the main monospace font has no outline for a character
+# (Consolas, for example, lacks quadrant blocks and geometric shapes).
+_GLYPH_FALLBACK_FONTS: Tuple[str, ...] = (
+    "CascadiaMono.ttf",
+    "DejaVuSansMono.ttf",
+    "seguisym.ttf",
+    "NotoSansSymbols2-Regular.ttf",
+)
+
+
+def _glyph_bitmap(font: object, ch: str, size: int) -> bytes:
+    img = Image.new("L", (size * 2 + 8, size * 2 + 8), 0)
+    ImageDraw.Draw(img).text((4, 4), ch, fill=255, font=font)
+    return img.tobytes()
+
+
+class _GlyphFonts:
+    """Pick, per character, the first font that actually has a glyph for it."""
+
+    def __init__(self, primary: object, size: int) -> None:
+        self.primary = primary
+        self.size = size
+        self.loaded: Optional[List[Tuple[object, bytes]]] = None
+        self.choice: Dict[str, object] = {}
+
+    def _fonts(self) -> List[Tuple[object, bytes]]:
+        if self.loaded is None:
+            self.loaded = []
+            for font in [self.primary] + [self._load(name) for name in _GLYPH_FALLBACK_FONTS]:
+                if font is not None:
+                    self.loaded.append((font, _glyph_bitmap(font, "", self.size)))
+        return self.loaded
+
+    def _load(self, name: str) -> Optional[object]:
+        try:
+            return ImageFont.truetype(name, size=self.size)
+        except OSError:
+            return None
+
+    def get(self, ch: str) -> object:
+        if ch not in self.choice:
+            pick = self.primary
+            if isinstance(self.primary, ImageFont.FreeTypeFont):
+                for font, notdef in self._fonts():
+                    if _glyph_bitmap(font, ch, self.size) != notdef:
+                        pick = font
+                        break
+            self.choice[ch] = pick
+        return self.choice[ch]
+
 
 def _draw_braille_cell(
     draw: ImageDraw.ImageDraw,
@@ -372,6 +422,7 @@ def render_to_pil_image(
         ImageColor.getrgb(fg_color)[:3] if isinstance(fg_color, str) else fg_color
     )
     has_getlength = hasattr(font, "getlength")
+    glyph_fonts = _GlyphFonts(font, font_size)
     glyph_masks: Dict[str, Optional[Tuple[Image.Image, int, int]]] = {}
     braille_masks: Dict[int, Optional[Image.Image]] = {}
     mask_pad = 4
@@ -402,15 +453,16 @@ def render_to_pil_image(
                             img.paste(fill_rgb, (x0, y0), b_mask)
                     else:
                         if ch not in glyph_masks:
+                            g_font = glyph_fonts.get(ch)
                             if has_getlength:
-                                adv = float(font.getlength(ch))
+                                adv = float(g_font.getlength(ch))
                             else:
-                                bbox = font.getbbox(ch)
+                                bbox = g_font.getbbox(ch)
                                 adv = float(max(1, bbox[2] - bbox[0])) if bbox else float(cell_w)
                             x_off = max(0.0, (cell_w - adv) * 0.5)
                             g_img = Image.new("L", (canvas_w, canvas_h), 0)
                             g_draw = ImageDraw.Draw(g_img)
-                            g_draw.text((mask_pad + x_off, mask_pad), ch, fill=255, font=font)
+                            g_draw.text((mask_pad + x_off, mask_pad), ch, fill=255, font=g_font)
                             g_bbox = g_img.getbbox()
                             if g_bbox is None:
                                 glyph_masks[ch] = None
